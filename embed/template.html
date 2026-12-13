@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corredor de IA de las Américas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<script>
+/* EDIT HERE. These three lines are the only settings.
+   API_BASE: your deployed server, e.g. "https://corredor-ai.onrender.com". Leave "" for catalog-only mode.
+   LANG: "es" or "en". THEME: "light", "dark" or "auto". */
+window.CFG = { API_BASE: "", LANG: "es", THEME: "light" };
+</script>
+<style>
+:root{--bg:#fbfcfd;--ink:#0b1b2b;--muted:#5d6e80;--line:#e3e9ef;--accent:#067a62;--warn:#b8402b;--font:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html[data-theme=dark]{--bg:#081528;--ink:#eaf2f5;--muted:#8fa5bc;--line:#1b3250;--accent:#3fd0ac;--warn:#f0846f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--font);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(20px,5vw,48px)}
+header{display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.01em}
+.lang button{background:none;border:0;padding:4px 6px;cursor:pointer;color:var(--muted);font-size:.9rem}
+.lang button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1.5px}
+h1{font-size:clamp(2rem,6.2vw,3.4rem);line-height:1.04;letter-spacing:-.04em;font-weight:600;margin:clamp(48px,12vw,104px) 0 clamp(24px,4vw,40px);max-width:14em;text-wrap:balance}
+.ask{display:flex;align-items:center;gap:12px;border-bottom:1.5px solid var(--ink);padding-bottom:10px}
+.ask:focus-within{border-color:var(--accent);box-shadow:0 1.5px 0 var(--accent)}
+.ask input{flex:1;min-width:0;border:0;background:none;outline:0;font-size:clamp(1.05rem,2.6vw,1.3rem);padding:6px 0}
+.ask input::placeholder{color:var(--muted)}
+.ask button{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);cursor:pointer;display:grid;place-items:center;transition:transform .15s}
+.ask button:disabled{opacity:.25;cursor:default}
+.ask button:not(:disabled):active{transform:scale(.94)}
+.sug{display:flex;flex-wrap:wrap;gap:6px 22px;margin:16px 0 0}
+.lnk{background:none;border:0;padding:0;cursor:pointer;color:var(--muted);font-size:.92rem;text-align:left}
+.lnk:hover{color:var(--ink)}
+.lnk.a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.lnk.a:hover{color:var(--accent)}
+.note,.k{color:var(--muted);font-size:.85rem}
+.note{margin:14px 0 0}
+.w{color:var(--warn)}
+#ans{margin:40px 0 0}
+#ans p{margin:0 0 8px;max-width:60ch;font-size:1.05rem}
+#ans p.note{font-size:.85rem;margin:6px 0 10px}
+.dots{display:flex;gap:6px;padding:8px 0}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:b 1s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,100%{opacity:.25}50%{opacity:1}}
+.ctl{display:flex;justify-content:space-between;gap:16px;align-items:baseline;margin:56px 0 0;padding-bottom:12px;border-bottom:1px solid var(--ink)}
+.tabs{display:flex;gap:4px 20px;flex-wrap:wrap}
+.tabs button{background:none;border:0;padding:4px 0;cursor:pointer;color:var(--muted);font-size:.95rem}
+.tabs button:hover,.tabs button[aria-pressed=true]{color:var(--ink)}
+.tabs button[aria-pressed=true]{font-weight:600}
+#me{display:grid;gap:22px;padding:24px 0;border-bottom:1px solid var(--line)}
+#me[hidden]{display:none}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+#me label.t,#me legend{display:block;color:var(--muted);font-size:.85rem;margin:0 0 8px;padding:0}
+select{width:100%;max-width:320px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:none;border-radius:99px;padding:6px 14px;cursor:pointer;font-size:.9rem}
+.chip:hover{border-color:var(--muted)}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.sw{display:flex;gap:10px;align-items:center;font-size:.92rem}
+.sw input{accent-color:var(--accent);width:16px;height:16px}
+ul{list-style:none;margin:0;padding:0}
+.row{border-bottom:1px solid var(--line)}
+.head{display:grid;grid-template-columns:6.5rem 1fr auto;gap:4px 16px;width:100%;text-align:left;background:none;border:0;padding:20px 0;cursor:pointer;align-items:baseline}
+.when,.st{font-size:.9rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.main b{display:block;font-weight:550;font-size:1.05rem;line-height:1.35}
+.main i{font-style:normal;color:var(--muted);font-size:.9rem}
+.head:hover .main b{color:var(--accent)}
+.row[data-s=closing] .st{color:var(--warn)}
+.row[data-s=closed] .head{opacity:.5}
+.st::after{content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);margin-left:12px;transition:transform .2s}
+.head[aria-expanded=true] .st::after{transform:translateY(1px) rotate(-135deg)}
+.more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s ease}
+.more[data-open=true]{grid-template-rows:1fr}
+.more>div{overflow:hidden;visibility:hidden;padding-left:calc(6.5rem + 16px)}
+.more[data-open=true]>div{visibility:visible}
+.in{padding:0 0 24px}
+.in p{margin:0 0 10px;max-width:60ch}
+.in .val{font-weight:550}
+.act{display:flex;gap:24px;align-items:center;margin-top:16px}
+.empty{padding:28px 0;color:var(--muted)}
+footer{margin:56px 0 0;color:var(--muted);font-size:.8rem;max-width:60ch}
+@media(max-width:560px){.head{grid-template-columns:1fr auto}.when{grid-column:1}.st{grid-column:2;grid-row:1;text-align:right}.main{grid-column:1/-1}.more>div{padding-left:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true"><path d="M8 4c9 4 9 8 4 11s-2 6 5 9" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/><circle cx="8" cy="4" r="2.4" fill="currentColor"/><circle cx="17" cy="24" r="2.4" fill="currentColor"/></svg>
+      <span id="brand"></span>
+    </div>
+    <div class="lang" role="group" aria-label="Idioma / Language"><button type="button" data-l="es">ES</button><button type="button" data-l="en">EN</button></div>
+  </header>
+  <main>
+    <h1 id="h1"></h1>
+    <form class="ask" id="f">
+      <input id="q" maxlength="600" autocomplete="off" enterkeyhint="send">
+      <button id="go" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </form>
+    <div class="sug" id="sug"></div>
+    <p class="note" id="priv" hidden></p>
+    <section id="ans" aria-live="polite"></section>
+    <div class="ctl"><div class="tabs" id="tabs" role="group"></div><button type="button" class="lnk" id="mebtn" aria-expanded="false" aria-controls="me"></button></div>
+    <div id="me" hidden></div>
+    <ul id="list"></ul>
+  </main>
+  <footer id="foot"></footer>
+</div>
+<script>window.DATA=/*DATA*/null;</script>
+<script>
+(() => {
+const { CATALOG, COUNTRIES, T } = window.DATA, CFG = window.CFG;
+const ROLES = ["entrepreneur","student","researcher","government","business","educator","investor","civil"];
+const INTERESTS = ["startup","skills","research","cloud","impact","investment"];
+const KINDS = ["all","fellowship","funding","competition","learning","saved"];
+const X = {
+  es: { title:"Fondos, becas y concursos de IA para las Américas", ph:"Pregunta lo que buscas", me:"Personalizar", tab_saved:"Guardadas", show_all:"Ver todas",
+        g_none:"No encontré en el catálogo verificado algo que coincida con tu pregunta y tu perfil. Prueba con otras palabras o amplía tus intereses.",
+        g_some:"Estas son las opciones del catálogo verificado que mejor coinciden. Revisa los requisitos en la fuente antes de postular." },
+  en: { title:"AI funding, fellowships and competitions across the Americas", ph:"Ask what you are looking for", me:"Personalize", tab_saved:"Saved", show_all:"Show all",
+        g_none:"I found nothing in the verified catalog that fits your question and profile. Try other words or widen your interests.",
+        g_some:"These are the closest options in the verified catalog. Check the requirements at the source before applying." },
+};
+const KEY = "corredor.embed.v1", EMPTY = () => ({ country:"", role:"", interests:[] });
+const store = { get(){ try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch { return null; } },
+                set(v){ try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* storage blocked: stay in memory */ } } };
+const saved0 = store.get() || {};
+const S = {
+  lang: saved0.lang === "en" ? "en" : saved0.lang === "es" ? "es" : (CFG.LANG === "en" ? "en" : "es"),
+  p: { country: COUNTRIES[saved0.p?.country] ? saved0.p.country : "", role: ROLES.includes(saved0.p?.role) ? saved0.p.role : "",
+       interests: Array.isArray(saved0.p?.interests) ? INTERESTS.filter(i => saved0.p.interests.includes(i)) : [] },
+  saved: new Set(Array.isArray(saved0.saved) ? saved0.saved.filter(x => typeof x === "string") : []),
+  kind: "all", mine: false, touched: false, ans: null, busy: false,
+};
+const persist = () => store.set({ lang: S.lang, p: S.p, saved: [...S.saved] });
+const t = k => X[S.lang][k] ?? T[S.lang][k] ?? k;
+const $ = s => document.querySelector(s);
+const hasProfile = () => !!(S.p.country || S.p.role || S.p.interests.length);
+const h = (tag, a = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [n, v] of Object.entries(a)) {
+    if (n === "class") e.className = v;
+    else if (n.startsWith("on")) e.addEventListener(n.slice(2), v);
+    else if (n.startsWith("aria-")) e.setAttribute(n, String(v));
+    else if (v === true) e.setAttribute(n, "");
+    else if (v !== false && v != null) e.setAttribute(n, v);
+  }
+  e.append(...kids.flat().filter(x => x != null && x !== false));
+  return e;
+};
+const fmt = iso => new Intl.DateTimeFormat(S.lang, { day:"numeric", month:"short", year:"numeric", timeZone:"UTC" }).format(new Date(iso.slice(0, 10) + "T00:00:00Z"));
+
+/* Matching rules, ported from lib/match.ts and lib/assistant.ts */
+const DAY = 864e5, norm = s => s.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+const statusOf = (o, now) => {
+  if (o.intake === "watch") return { s:"watch", d:null };
+  if (!o.deadline) return { s:"rolling", d:null };
+  const ms = new Date(o.deadline) - now;
+  if (ms < 0) return { s:"closed", d:null };
+  const d = Math.floor(ms / DAY);
+  return { s: d <= 14 ? "closing" : "open", d };
+};
+const match = (o, p) => {
+  const r = []; let sc = 0;
+  if (p.country && Array.isArray(o.countries)) { if (!o.countries.includes(p.country)) return null; r.push("country"); sc += 2; }
+  else if (o.countries === "all") { r.push("anyCountry"); sc += 1; }
+  else if (o.countries === null) r.push("checkCountry");
+  if (p.role) { if (!o.roles.includes(p.role)) return null; r.push("role"); sc += 2; }
+  const n = o.interests.filter(i => p.interests.includes(i)).length;
+  if (n) { r.push("interest"); sc += n * 3; }
+  return { o, sc, r };
+};
+const grp = { open:0, closing:0, rolling:1, watch:2, closed:3 };
+const urgency = now => (a, b) => grp[statusOf(a.o, now).s] - grp[statusOf(b.o, now).s] || new Date(a.o.deadline || 0) - new Date(b.o.deadline || 0);
+const rank = (p, now) => CATALOG.map(o => match(o, p)).filter(m => m && statusOf(m.o, now).s !== "closed")
+  .sort((a, b) => (a.o.intake === "watch") - (b.o.intake === "watch") || b.sc - a.sc || urgency(now)(a, b));
+const KW = [
+  [/curso|aprend|capacit|formacion|course|learn|train|skill|habilidad/, o => o.kind === "learning"],
+  [/fond|financ|capital|dinero|inversion|grant|fund|money|invest|credit/, o => o.kind === "funding" || o.kind === "competition"],
+  [/beca|fellow|scholar|estudi/, o => o.kind === "fellowship"],
+  [/concurso|competen|premio|compet|prize/, o => o.kind === "competition"],
+  [/startup|empresa|emprend|business|compan/, o => o.interests.includes("startup")],
+  [/investig|research|datos|data/, o => o.interests.includes("research")],
+];
+const retrieve = (q, now = new Date(), limit = 4) => {
+  const s = norm(q), want = KW.filter(([re]) => re.test(s)).map(k => k[1]), ranked = rank(S.p, now);
+  return (want.length ? ranked.filter(m => want.some(f => f(m.o))) : ranked).slice(0, limit).map(m => m.o);
+};
+
+/* Assistant: server if API_BASE is set, otherwise (or on any failure) local catalog search */
+async function ask(question) {
+  question = question.trim();
+  if (!question || S.busy) return;
+  S.busy = true; S.ans = null; paintAns(); $("#go").disabled = true;
+  let out = null;
+  if (CFG.API_BASE) {
+    try {
+      const r = await fetch(CFG.API_BASE.replace(/\/$/, "") + "/api/asistente", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question, lang: S.lang, profile: S.p }),
+      });
+      if (r.status === 429) out = { text: t("chat_limit"), ids: null, mode: null };
+      else if (r.ok) { const j = await r.json(); out = { text: j.answer, ids: j.ids, mode: j.mode }; }
+    } catch { /* server unreachable: fall through to local search */ }
+  }
+  if (!out) { const items = retrieve(question); out = { text: t(items.length ? "g_some" : "g_none"), ids: items.map(i => i.id), mode: "guided" }; }
+  S.ans = out; S.busy = false; S.kind = "all";
+  $("#go").disabled = !$("#q").value.trim();
+  paintAns(); syncTabs(); paintList();
+}
+function paintAns() {
+  const a = $("#ans"); a.replaceChildren();
+  if (S.busy) { a.append(h("div", { class:"dots", role:"status", "aria-label":t("chat_thinking") }, h("i"), h("i"), h("i"))); return; }
+  if (!S.ans) return;
+  a.append(h("p", {}, S.ans.text), S.ans.mode && h("p", { class:"note" }, t(S.ans.mode === "model" ? "chat_model" : "chat_guided")),
+    S.ans.ids && h("button", { type:"button", class:"lnk a", onclick:() => { S.ans = null; paintAns(); paintList(); } }, t("show_all")));
+}
+
+/* List */
+function saveBtn(o) {
+  const on = () => S.saved.has(o.id);
+  const b = h("button", { type:"button", class:"lnk", "aria-pressed":on() }, t(on() ? "saved" : "save"));
+  b.onclick = () => {
+    on() ? S.saved.delete(o.id) : S.saved.add(o.id); persist();
+    if (S.kind === "saved") return paintList();
+    b.textContent = t(on() ? "saved" : "save"); b.setAttribute("aria-pressed", String(on()));
+  };
+  return b;
+}
+function row(o, reasons, now) {
+  const { s, d } = statusOf(o, now);
+  const count = d === null ? (s === "closed" ? t("st_closed") : "") : d === 0 ? t("today") : `${d} ${t(d === 1 ? "day" : "days")}`;
+  const more = h("div", { class:"more", "data-open":false }, h("div", {}, h("div", { class:"in" },
+    h("p", {}, o.summary[S.lang]),
+    o.value && h("p", { class:"val" }, o.value[S.lang]),
+    h("p", {}, h("span", { class:"k" }, t("requirements") + ": "), o.requirements[S.lang]),
+    reasons && reasons.length ? h("p", { class:"k" }, reasons.map(r => t("r_" + r)).join(", ")) : null,
+    h("p", { class: o.source === "secondary" ? "k w" : "k" }, `${t(o.source === "official" ? "src_official" : "src_secondary")}. ${t("verified")} ${fmt(o.verified)}.`),
+    h("div", { class:"act" }, h("a", { class:"lnk a", href:o.url, target:"_blank", rel:"noopener noreferrer" }, t("source")), saveBtn(o)))));
+  const head = h("button", { type:"button", class:"head", "aria-expanded":false },
+    h("span", { class:"when" }, o.deadline ? fmt(o.deadline) : t(o.intake === "watch" ? "st_watch" : "st_rolling")),
+    h("span", { class:"main" }, h("b", {}, o.title), h("i", {}, o.org)),
+    h("span", { class:"st", title: s === "closing" ? t("st_closing") : null }, count));
+  head.onclick = () => { const v = head.getAttribute("aria-expanded") !== "true"; head.setAttribute("aria-expanded", String(v)); more.dataset.open = v; };
+  return h("li", { class:"row", "data-s":s }, head, more);
+}
+function paintList() {
+  const now = new Date(), byId = Object.fromEntries(CATALOG.map(o => [o.id, o]));
+  let items;
+  if (S.ans?.ids) items = S.ans.ids.map(id => byId[id]).filter(Boolean).map(o => ({ o }));
+  else if (S.mine && hasProfile()) items = rank(S.p, now);
+  else items = CATALOG.map(o => ({ o })).sort(urgency(now));
+  if (S.kind === "saved") items = items.filter(m => S.saved.has(m.o.id));
+  else if (S.kind !== "all") items = items.filter(m => m.o.kind === S.kind);
+  const list = $("#list"); list.replaceChildren();
+  if (!items.length) { list.append(h("li", { class:"empty" }, t("noResults"))); return; }
+  for (const m of items) list.append(row(m.o, hasProfile() ? (m.r || match(m.o, S.p)?.r) : null, now));
+}
+
+/* Controls */
+function buildTabs() {
+  const box = $("#tabs"); box.replaceChildren();
+  for (const k of KINDS) box.append(h("button", { type:"button", "data-k":k, onclick:() => { S.kind = k; syncTabs(); paintList(); } }, k === "all" ? t("all") : k === "saved" ? t("tab_saved") : t("k_" + k)));
+  syncTabs();
+}
+const syncTabs = () => document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === S.kind)));
+function profileChanged() { if (!S.touched) S.mine = hasProfile(); syncMe(); paintList(); persist(); }
+function buildMe() {
+  const m = $("#me"); m.replaceChildren();
+  const countries = Object.entries(COUNTRIES).sort((a, b) => a[1][S.lang].localeCompare(b[1][S.lang], S.lang));
+  const chip = (list, key, set) => h("button", { type:"button", class:"chip", "data-v":key, "aria-pressed":false, onclick:() => set(key) }, t(list + key));
+  m.append(
+    h("div", {}, h("label", { class:"t", for:"sel" }, t("p_country")),
+      h("select", { id:"sel", onchange:e => { S.p.country = e.target.value; profileChanged(); } }, h("option", { value:"" }, t("p_country_ph")), countries.map(([c, n]) => h("option", { value:c }, n[S.lang])))),
+    h("fieldset", { "data-g":"role" }, h("legend", {}, t("p_role")), h("div", { class:"chips" }, ROLES.map(r => chip("ro_", r, v => { S.p.role = S.p.role === v ? "" : v; profileChanged(); })))),
+    h("fieldset", { "data-g":"int" }, h("legend", {}, t("p_interests")), h("div", { class:"chips" }, INTERESTS.map(i => chip("in_", i, v => { const a = S.p.interests; S.p.interests = a.includes(v) ? a.filter(x => x !== v) : [...a, v]; profileChanged(); })))),
+    h("label", { class:"sw" }, h("input", { type:"checkbox", id:"mine", onchange:e => { S.mine = e.target.checked; S.touched = true; paintList(); } }), t("onlyMine")),
+    h("div", {}, h("button", { type:"button", class:"lnk", onclick:() => { S.p = EMPTY(); S.saved.clear(); S.mine = false; S.touched = false; persist(); buildMe(); paintList(); } }, t("p_delete"))));
+  syncMe();
+}
+function syncMe() {
+  $("#sel").value = S.p.country; $("#mine").checked = S.mine;
+  document.querySelectorAll("#me [data-g=role] .chip").forEach(b => b.setAttribute("aria-pressed", String(S.p.role === b.dataset.v)));
+  document.querySelectorAll("#me [data-g=int] .chip").forEach(b => b.setAttribute("aria-pressed", String(S.p.interests.includes(b.dataset.v))));
+}
+
+/* Shell */
+function paintShell() {
+  document.documentElement.lang = S.lang;
+  $("#brand").textContent = t("brandShort"); $("#h1").textContent = t("title");
+  $("#q").placeholder = t("ph"); $("#q").setAttribute("aria-label", t("ph")); $("#go").setAttribute("aria-label", t("chat_send"));
+  const sug = $("#sug"); sug.replaceChildren();
+  for (const k of ["chat_s1", "chat_s2", "chat_s3"]) sug.append(h("button", { type:"button", class:"lnk", onclick:() => { $("#q").value = t(k); ask(t(k)); } }, t(k)));
+  const pv = $("#priv"); pv.hidden = !CFG.API_BASE; pv.textContent = t("chat_privacy");
+  $("#mebtn").textContent = t("me"); $("#foot").textContent = t("footer_note");
+  document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.l === S.lang)));
+  buildTabs(); buildMe(); paintAns(); paintList();
+}
+document.documentElement.dataset.theme = CFG.THEME === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : (CFG.THEME === "dark" ? "dark" : "light");
+document.querySelectorAll(".lang button").forEach(b => b.onclick = () => { S.lang = b.dataset.l; S.ans = null; persist(); paintShell(); });
+$("#f").onsubmit = e => { e.preventDefault(); ask($("#q").value); };
+$("#q").oninput = () => { $("#go").disabled = !$("#q").value.trim() || S.busy; };
+$("#mebtn").onclick = () => { const m = $("#me"), open = m.hidden; m.hidden = !open; $("#mebtn").setAttribute("aria-expanded", String(open)); };
+S.mine = hasProfile();
+paintShell();
+})();
+</script>
+</body>
+</html>

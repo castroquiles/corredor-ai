@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corredor de IA de las Américas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<script>
+/* EDIT HERE. These three lines are the only settings.
+   API_BASE: your deployed server, e.g. "https://corredor-ai.onrender.com". Leave "" for catalog-only mode.
+   LANG: "es" or "en". THEME: "light", "dark" or "auto". */
+window.CFG = { API_BASE: "", LANG: "es", THEME: "light" };
+</script>
+<style>
+:root{--bg:#fbfcfd;--ink:#0b1b2b;--muted:#5d6e80;--line:#e3e9ef;--accent:#067a62;--warn:#b8402b;--font:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html[data-theme=dark]{--bg:#081528;--ink:#eaf2f5;--muted:#8fa5bc;--line:#1b3250;--accent:#3fd0ac;--warn:#f0846f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--font);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(20px,5vw,48px)}
+header{display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.01em}
+.lang button{background:none;border:0;padding:4px 6px;cursor:pointer;color:var(--muted);font-size:.9rem}
+.lang button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1.5px}
+h1{font-size:clamp(2rem,6.2vw,3.4rem);line-height:1.04;letter-spacing:-.04em;font-weight:600;margin:clamp(48px,12vw,104px) 0 clamp(24px,4vw,40px);max-width:14em;text-wrap:balance}
+.ask{display:flex;align-items:center;gap:12px;border-bottom:1.5px solid var(--ink);padding-bottom:10px}
+.ask:focus-within{border-color:var(--accent);box-shadow:0 1.5px 0 var(--accent)}
+.ask input{flex:1;min-width:0;border:0;background:none;outline:0;font-size:clamp(1.05rem,2.6vw,1.3rem);padding:6px 0}
+.ask input::placeholder{color:var(--muted)}
+.ask button{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);cursor:pointer;display:grid;place-items:center;transition:transform .15s}
+.ask button:disabled{opacity:.25;cursor:default}
+.ask button:not(:disabled):active{transform:scale(.94)}
+.sug{display:flex;flex-wrap:wrap;gap:6px 22px;margin:16px 0 0}
+.lnk{background:none;border:0;padding:0;cursor:pointer;color:var(--muted);font-size:.92rem;text-align:left}
+.lnk:hover{color:var(--ink)}
+.lnk.a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.lnk.a:hover{color:var(--accent)}
+.note,.k{color:var(--muted);font-size:.85rem}
+.note{margin:14px 0 0}
+.w{color:var(--warn)}
+#ans{margin:40px 0 0}
+#ans p{margin:0 0 8px;max-width:60ch;font-size:1.05rem}
+#ans p.note{font-size:.85rem;margin:6px 0 10px}
+.dots{display:flex;gap:6px;padding:8px 0}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:b 1s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,100%{opacity:.25}50%{opacity:1}}
+.ctl{display:flex;justify-content:space-between;gap:16px;align-items:baseline;margin:56px 0 0;padding-bottom:12px;border-bottom:1px solid var(--ink)}
+.tabs{display:flex;gap:4px 20px;flex-wrap:wrap}
+.tabs button{background:none;border:0;padding:4px 0;cursor:pointer;color:var(--muted);font-size:.95rem}
+.tabs button:hover,.tabs button[aria-pressed=true]{color:var(--ink)}
+.tabs button[aria-pressed=true]{font-weight:600}
+#me{display:grid;gap:22px;padding:24px 0;border-bottom:1px solid var(--line)}
+#me[hidden]{display:none}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+#me label.t,#me legend{display:block;color:var(--muted);font-size:.85rem;margin:0 0 8px;padding:0}
+select{width:100%;max-width:320px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:none;border-radius:99px;padding:6px 14px;cursor:pointer;font-size:.9rem}
+.chip:hover{border-color:var(--muted)}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.sw{display:flex;gap:10px;align-items:center;font-size:.92rem}
+.sw input{accent-color:var(--accent);width:16px;height:16px}
+ul{list-style:none;margin:0;padding:0}
+.row{border-bottom:1px solid var(--line)}
+.head{display:grid;grid-template-columns:6.5rem 1fr auto;gap:4px 16px;width:100%;text-align:left;background:none;border:0;padding:20px 0;cursor:pointer;align-items:baseline}
+.when,.st{font-size:.9rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.main b{display:block;font-weight:550;font-size:1.05rem;line-height:1.35}
+.main i{font-style:normal;color:var(--muted);font-size:.9rem}
+.head:hover .main b{color:var(--accent)}
+.row[data-s=closing] .st{color:var(--warn)}
+.row[data-s=closed] .head{opacity:.5}
+.st::after{content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);margin-left:12px;transition:transform .2s}
+.head[aria-expanded=true] .st::after{transform:translateY(1px) rotate(-135deg)}
+.more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s ease}
+.more[data-open=true]{grid-template-rows:1fr}
+.more>div{overflow:hidden;visibility:hidden;padding-left:calc(6.5rem + 16px)}
+.more[data-open=true]>div{visibility:visible}
+.in{padding:0 0 24px}
+.in p{margin:0 0 10px;max-width:60ch}
+.in .val{font-weight:550}
+.act{display:flex;gap:24px;align-items:center;margin-top:16px}
+.empty{padding:28px 0;color:var(--muted)}
+footer{margin:56px 0 0;color:var(--muted);font-size:.8rem;max-width:60ch}
+@media(max-width:560px){.head{grid-template-columns:1fr auto}.when{grid-column:1}.st{grid-column:2;grid-row:1;text-align:right}.main{grid-column:1/-1}.more>div{padding-left:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true"><path d="M8 4c9 4 9 8 4 11s-2 6 5 9" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/><circle cx="8" cy="4" r="2.4" fill="currentColor"/><circle cx="17" cy="24" r="2.4" fill="currentColor"/></svg>
+      <span id="brand"></span>
+    </div>
+    <div class="lang" role="group" aria-label="Idioma / Language"><button type="button" data-l="es">ES</button><button type="button" data-l="en">EN</button></div>
+  </header>
+  <main>
+    <h1 id="h1"></h1>
+    <form class="ask" id="f">
+      <input id="q" maxlength="600" autocomplete="off" enterkeyhint="send">
+      <button id="go" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </form>
+    <div class="sug" id="sug"></div>
+    <p class="note" id="priv" hidden></p>
+    <section id="ans" aria-live="polite"></section>
+    <div class="ctl"><div class="tabs" id="tabs" role="group"></div><button type="button" class="lnk" id="mebtn" aria-expanded="false" aria-controls="me"></button></div>
+    <div id="me" hidden></div>
+    <ul id="list"></ul>
+  </main>
+  <footer id="foot"></footer>
+</div>
+<script>window.DATA={"CATALOG":[{"id":"mozilla-fellowship-2027","kind":"fellowship","title":"Mozilla Fellowship 2027–2028","org":"Mozilla Foundation","summary":{"es":"Beca para personas que construyen tecnología de interés público. El primer paso es una carta de intención.","en":"Fellowship for people building public-interest technology. The first step is a letter of intent."},"value":{"es":"USD 100.000 o 125.000 en total, según la modalidad","en":"USD 100,000 or 125,000 total, by track"},"deadline":"2026-12-17T23:59:00-08:00","intake":"dated","countries":null,"roles":["entrepreneur","researcher","civil"],"interests":["impact","research"],"requirements":{"es":"Los países elegibles no aparecen en la página de la convocatoria: revisa las preguntas frecuentes y las bases.","en":"Eligible countries are not listed on the call page: check the FAQs and full request for proposals."},"url":"https://www.mozillafoundation.org/en/what-we-do/grantmaking/fellowship/2027-call-for-applications/","source":"official","verified":"2026-12-12"},{"id":"imagine-cup-2027","kind":"competition","title":"Imagine Cup 2027","org":"Microsoft","summary":{"es":"Competencia para startups en etapa temprana, con una categoría para startups estudiantiles.","en":"Competition for early-stage startups, with a category for student-founded ventures."},"value":{"es":"Primer lugar: USD 250.000 en efectivo y créditos","en":"First place: USD 250,000 cash plus credits"},"deadline":"2027-02-28T23:59:00Z","intake":"dated","countries":null,"roles":["entrepreneur","student"],"interests":["startup","cloud"],"requirements":{"es":"La portada no detalla la elegibilidad ni la hora de cierre. Confírmalas en las reglas oficiales.","en":"The landing page does not detail eligibility or closing time. Confirm both in the official rules."},"url":"https://imaginecup.microsoft.com/en-us","source":"official","verified":"2026-12-12"},{"id":"emprende-conciencia-2027","kind":"competition","title":"Emprendé ConCiencia 2027","org":"Fundación INVAP","summary":{"es":"Concurso para proyectos donde la ciencia o la tecnología resuelven una necesidad concreta. No exige empresa registrada.","en":"Contest for projects where science or technology address a concrete need. No registered company required."},"deadline":"2027-03-29T23:59:00-03:00","intake":"dated","countries":["AR","BO","BR","CL","CO","MX","PY","PE","UY"],"roles":["entrepreneur","researcher","student"],"interests":["startup","research","impact"],"requirements":{"es":"Mayores de 18 años con residencia legal en un país participante y que hablen español.","en":"Over 18, legally resident in a participating country, Spanish speaking."},"url":"https://impactotic.co/ciencia/convocatoria-emprende-conciencia-2027/","source":"secondary","verified":"2026-12-12"},{"id":"google-cloud-startups","kind":"funding","title":"Google for Startups Cloud Program","org":"Google Cloud","summary":{"es":"Créditos de nube para startups con inversión verificable.","en":"Cloud credits for venture-backed startups."},"value":{"es":"Hasta USD 350.000 en créditos en dos años para startups de IA","en":"Up to USD 350,000 in credits over two years for AI startups"},"intake":"rolling","countries":null,"roles":["entrepreneur","business"],"interests":["startup","cloud"],"requirements":{"es":"Requiere inversión verificable de pre-semilla a Serie A, sitio web activo y correo del mismo dominio.","en":"Needs verifiable pre-seed to Series A funding, a live website and a matching business email."},"url":"https://cloud.google.com/startup","source":"official","verified":"2026-12-12"},{"id":"fapesp-pipe","kind":"funding","title":"PIPE, Fase 1","org":"FAPESP","summary":{"es":"Apoyo a investigación innovadora en pequeñas empresas. Admite envíos en cualquier momento.","en":"Support for innovative research in small businesses. Accepts proposals at any time."},"intake":"rolling","countries":["BR"],"roles":["entrepreneur","researcher","business"],"interests":["startup","research"],"requirements":{"es":"Programa de la agencia de São Paulo. Confirma los requisitos de sede y equipo en las bases.","en":"Run by the São Paulo state agency. Confirm location and team requirements in the rules."},"url":"https://fapesp.br/pipe/chamadas","source":"official","verified":"2026-12-12"},{"id":"idb-lab-vc","kind":"funding","title":"IDB Lab: Venture Capital Funds","org":"IDB Lab","summary":{"es":"Inversión en fondos de capital emprendedor. Recibe propuestas todo el año. El corte para 2027 fue el 31 de octubre de 2026.","en":"Investment in venture capital funds. Accepts proposals year-round. The cutoff for 2027 consideration was 31 October 2026."},"intake":"rolling","countries":null,"roles":["investor"],"interests":["investment"],"requirements":{"es":"Para gestores de fondos: tamaño mínimo de USD 20 millones y 80% invertido en América Latina y el Caribe.","en":"For fund managers: minimum fund size USD 20M with 80% invested in Latin America and the Caribbean."},"url":"https://www.iadb.org/en/home/calls-proposals/venture-capital-funds","source":"official","verified":"2026-12-12"},{"id":"startup-chile","kind":"funding","title":"Start-Up Chile: Build, Ignite, Growth","org":"Corfo","summary":{"es":"Sin convocatoria abierta hoy. La última cerró el 24 de noviembre de 2026 y no hay fecha publicada para la próxima.","en":"No open call today. The last one closed on 24 November 2026 and no next date is published."},"value":{"es":"Hasta CLP 15, 50 o 75 millones según la línea","en":"Up to CLP 15, 50 or 75 million by line"},"intake":"watch","countries":"all","roles":["entrepreneur"],"interests":["startup"],"requirements":{"es":"Personas chilenas o extranjeras mayores de 18, o empresas constituidas en Chile.","en":"Chilean or foreign individuals over 18, or companies incorporated in Chile."},"url":"https://www.corfo.gob.cl/sites/cpp/programa/startup-chile/","source":"official","verified":"2026-12-12"},{"id":"elap-canada","kind":"fellowship","title":"Emerging Leaders in the Americas (ELAP)","org":"Global Affairs Canada","summary":{"es":"Estancias cortas en Canadá. El ciclo 2026–27 ya cerró. Postulan las instituciones canadienses, no los estudiantes.","en":"Short study stays in Canada. The 2026–27 cycle is closed. Canadian institutions apply, not students."},"value":{"es":"CAD 8.600 o 12.400 según la duración","en":"CAD 8,600 or 12,400 by duration"},"intake":"watch","countries":["AG","AR","BS","BB","BZ","BO","BR","CL","CO","CR","CU","DM","DO","EC","SV","GD","GT","GY","HT","HN","JM","MX","NI","PA","PY","PE","KN","LC","VC","SR","TT","UY","VE"],"roles":["student","educator"],"interests":["skills","research"],"requirements":{"es":"Pide a tu universidad que busque una institución canadiense socia antes del próximo ciclo.","en":"Ask your university to line up a Canadian partner institution before the next cycle."},"url":"https://www.educanada.ca/scholarships-bourses/can/institutions/elap-pfla.aspx?lang=eng","source":"official","verified":"2026-12-12"},{"id":"elements-of-ai","kind":"learning","title":"Elements of AI","org":"University of Helsinki, MinnaLearn","summary":{"es":"Curso introductorio en línea, gratuito y a tu ritmo. No requiere programar.","en":"Free, self-paced online introduction. No programming needed."},"value":{"es":"Gratis","en":"Free"},"intake":"rolling","countries":"all","roles":["entrepreneur","student","researcher","government","business","educator","investor","civil"],"interests":["skills"],"requirements":{"es":"Revisa en el sitio qué idiomas están disponibles.","en":"Check the site for available languages."},"url":"https://www.elementsofai.com/","source":"official","verified":"2026-12-12"},{"id":"ms-learn-ai","kind":"learning","title":"Introducción a los conceptos de inteligencia artificial","org":"Microsoft Learn","summary":{"es":"Módulo de 40 minutos para principiantes, en español.","en":"40-minute beginner module, in Spanish."},"intake":"rolling","countries":"all","roles":["entrepreneur","student","government","business","educator","civil"],"interests":["skills","cloud"],"requirements":{"es":"La página no indica requisitos ni costo.","en":"The page states no requirements or cost."},"url":"https://learn.microsoft.com/es-es/training/modules/get-started-ai-fundamentals/","source":"official","verified":"2026-12-12"},{"id":"grow-google-es","kind":"learning","title":"Cursos de IA de Grow with Google","org":"Google","summary":{"es":"Selección de cursos para principiantes, incluido uno gratuito de 2 horas sobre IA y productividad.","en":"Beginner courses, including a free 2-hour course on AI and productivity (Spanish page)."},"intake":"rolling","countries":null,"roles":["entrepreneur","student","business","educator"],"interests":["skills"],"requirements":{"es":"Algunos cursos tienen costo o condiciones de suscripción. Léelas antes de inscribirte.","en":"Some courses cost money or carry subscription terms. Read them before enrolling."},"url":"https://grow.google/intl/es/ai-opportunity/","source":"official","verified":"2026-12-12"},{"id":"amerinli","kind":"learning","title":"AmeriNLI","org":"GENIA Americas","summary":{"es":"Aporta ejemplos en tu variedad de español a un conjunto de datos abierto de la región.","en":"Contribute examples in your variety of Spanish to an open regional dataset."},"intake":"rolling","countries":"all","roles":["student","researcher","educator","civil"],"interests":["research","skills","impact"],"requirements":{"es":"Cuenta de GitHub. Proyecto en etapa temprana.","en":"A GitHub account. Early-stage project."},"url":"https://github.com/GENIA-Americas/multimodal-ai-americas","source":"official","verified":"2026-12-12"}],"COUNTRIES":{"AG":{"es":"Antigua y Barbuda","en":"Antigua and Barbuda"},"AR":{"es":"Argentina","en":"Argentina"},"BS":{"es":"Bahamas","en":"Bahamas"},"BB":{"es":"Barbados","en":"Barbados"},"BZ":{"es":"Belice","en":"Belize"},"BO":{"es":"Bolivia","en":"Bolivia"},"BR":{"es":"Brasil","en":"Brazil"},"CA":{"es":"Canadá","en":"Canada"},"CL":{"es":"Chile","en":"Chile"},"CO":{"es":"Colombia","en":"Colombia"},"CR":{"es":"Costa Rica","en":"Costa Rica"},"CU":{"es":"Cuba","en":"Cuba"},"DM":{"es":"Dominica","en":"Dominica"},"DO":{"es":"República Dominicana","en":"Dominican Republic"},"EC":{"es":"Ecuador","en":"Ecuador"},"SV":{"es":"El Salvador","en":"El Salvador"},"US":{"es":"Estados Unidos","en":"United States"},"GD":{"es":"Granada","en":"Grenada"},"GT":{"es":"Guatemala","en":"Guatemala"},"GY":{"es":"Guyana","en":"Guyana"},"HT":{"es":"Haití","en":"Haiti"},"HN":{"es":"Honduras","en":"Honduras"},"JM":{"es":"Jamaica","en":"Jamaica"},"MX":{"es":"México","en":"Mexico"},"NI":{"es":"Nicaragua","en":"Nicaragua"},"PA":{"es":"Panamá","en":"Panama"},"PY":{"es":"Paraguay","en":"Paraguay"},"PE":{"es":"Perú","en":"Peru"},"PR":{"es":"Puerto Rico","en":"Puerto Rico"},"KN":{"es":"San Cristóbal y Nieves","en":"Saint Kitts and Nevis"},"VC":{"es":"San Vicente y las Granadinas","en":"Saint Vincent and the Grenadines"},"LC":{"es":"Santa Lucía","en":"Saint Lucia"},"SR":{"es":"Surinam","en":"Suriname"},"TT":{"es":"Trinidad y Tobago","en":"Trinidad and Tobago"},"UY":{"es":"Uruguay","en":"Uruguay"},"VE":{"es":"Venezuela","en":"Venezuela"}},"T":{"es":{"brandShort":"Corredor IA","footer_note":"Información orientativa. La plataforma no decide elegibilidad ni sustituye las bases de cada convocatoria.","days":"días","day":"día","today":"Cierra hoy","st_open":"Abierta","st_closing":"Cierra pronto","st_rolling":"Sin fecha de cierre","st_watch":"Sin convocatoria abierta","st_closed":"Cerrada","k_funding":"Fondos","k_learning":"Formación","k_fellowship":"Becas y estancias","k_competition":"Concursos","all":"Todo","noResults":"Nada coincide con estos filtros. Quita alguno para ver más.","onlyMine":"Solo lo que encaja con mi perfil","save":"Guardar","saved":"Guardada","source":"Ver fuente","src_official":"Fuente oficial","src_secondary":"Fuente secundaria, por confirmar","verified":"Revisada el","requirements":"Antes de postular","r_country":"Incluye tu país","r_anyCountry":"Abierta sin importar el país","r_role":"Dirigida a tu rol","r_interest":"Coincide con tus intereses","r_checkCountry":"Confirma si incluye tu país","chat_title":"Asistente","chat_intro":"Pregunta por fondos, becas o cursos. Respondo a partir del catálogo revisado.","chat_placeholder":"Escribe tu pregunta","chat_send":"Enviar","chat_thinking":"Buscando en el catálogo","chat_s1":"Busco fondos para mi startup","chat_s2":"Quiero aprender IA desde cero","chat_s3":"¿Qué becas puedo revisar?","chat_results":"Fichas relacionadas","chat_results_empty":"Las fichas de cada respuesta aparecen aquí.","chat_guided":"Modo guiado: búsqueda en el catálogo, sin modelo generativo.","chat_model":"Respuesta generada por IA. Verifica en la fuente.","chat_privacy":"Tu país, rol e intereses se envían con la pregunta. No incluyas datos sensibles.","chat_error":"No se pudo responder. Revisa tu conexión e inténtalo de nuevo.","chat_limit":"Demasiadas preguntas seguidas. Espera un minuto.","p_country":"País de residencia","p_country_ph":"Elige un país","p_role":"Te describes como","p_interests":"Te interesa","p_delete":"Borrar mis datos","ro_entrepreneur":"Emprendimiento","ro_student":"Estudiante o trabajador","ro_researcher":"Investigación","ro_government":"Gobierno","ro_business":"Empresa","ro_educator":"Educación","ro_investor":"Inversión","ro_civil":"Sociedad civil","in_startup":"Crear o escalar una empresa","in_skills":"Aprender IA","in_research":"Investigar","in_cloud":"Herramientas y nube","in_impact":"Impacto social","in_investment":"Invertir"},"en":{"brandShort":"AI Corridor","footer_note":"Guidance only. The platform does not decide eligibility or replace the rules of any call.","days":"days","day":"day","today":"Closes today","st_open":"Open","st_closing":"Closing soon","st_rolling":"No closing date","st_watch":"No open call","st_closed":"Closed","k_funding":"Funding","k_learning":"Training","k_fellowship":"Fellowships","k_competition":"Competitions","all":"All","noResults":"Nothing matches these filters. Remove one to see more.","onlyMine":"Only what fits my profile","save":"Save","saved":"Saved","source":"View source","src_official":"Official source","src_secondary":"Secondary source, unconfirmed","verified":"Checked on","requirements":"Before you apply","r_country":"Includes your country","r_anyCountry":"Open regardless of country","r_role":"Aimed at your role","r_interest":"Matches your interests","r_checkCountry":"Confirm your country is included","chat_title":"Assistant","chat_intro":"Ask about funding, fellowships or courses. I answer from the checked catalog.","chat_placeholder":"Type your question","chat_send":"Send","chat_thinking":"Searching the catalog","chat_s1":"I need funding for my startup","chat_s2":"I want to learn AI from scratch","chat_s3":"Which fellowships can I look at?","chat_results":"Related records","chat_results_empty":"Records behind each answer appear here.","chat_guided":"Guided mode: catalog search, no generative model.","chat_model":"AI-generated answer. Verify at the source.","chat_privacy":"Your country, role and interests are sent with the question. Do not include sensitive data.","chat_error":"No answer came back. Check your connection and try again.","chat_limit":"Too many questions in a row. Wait a minute.","p_country":"Country of residence","p_country_ph":"Choose a country","p_role":"You describe yourself as","p_interests":"You care about","p_delete":"Delete my data","ro_entrepreneur":"Entrepreneur","ro_student":"Student or worker","ro_researcher":"Researcher","ro_government":"Government","ro_business":"Business","ro_educator":"Educator","ro_investor":"Investor","ro_civil":"Civil society","in_startup":"Start or grow a company","in_skills":"Learn AI","in_research":"Research","in_cloud":"Tools and cloud","in_impact":"Social impact","in_investment":"Investing"}}};</script>
+<script>
+(() => {
+const { CATALOG, COUNTRIES, T } = window.DATA, CFG = window.CFG;
+const ROLES = ["entrepreneur","student","researcher","government","business","educator","investor","civil"];
+const INTERESTS = ["startup","skills","research","cloud","impact","investment"];
+const KINDS = ["all","fellowship","funding","competition","learning","saved"];
+const X = {
+  es: { title:"Fondos, becas y concursos de IA para las Américas", ph:"Pregunta lo que buscas", me:"Personalizar", tab_saved:"Guardadas", show_all:"Ver todas",
+        g_none:"No encontré en el catálogo verificado algo que coincida con tu pregunta y tu perfil. Prueba con otras palabras o amplía tus intereses.",
+        g_some:"Estas son las opciones del catálogo verificado que mejor coinciden. Revisa los requisitos en la fuente antes de postular." },
+  en: { title:"AI funding, fellowships and competitions across the Americas", ph:"Ask what you are looking for", me:"Personalize", tab_saved:"Saved", show_all:"Show all",
+        g_none:"I found nothing in the verified catalog that fits your question and profile. Try other words or widen your interests.",
+        g_some:"These are the closest options in the verified catalog. Check the requirements at the source before applying." },
+};
+const KEY = "corredor.embed.v1", EMPTY = () => ({ country:"", role:"", interests:[] });
+const store = { get(){ try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch { return null; } },
+                set(v){ try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* storage blocked: stay in memory */ } } };
+const saved0 = store.get() || {};
+const S = {
+  lang: saved0.lang === "en" ? "en" : saved0.lang === "es" ? "es" : (CFG.LANG === "en" ? "en" : "es"),
+  p: { country: COUNTRIES[saved0.p?.country] ? saved0.p.country : "", role: ROLES.includes(saved0.p?.role) ? saved0.p.role : "",
+       interests: Array.isArray(saved0.p?.interests) ? INTERESTS.filter(i => saved0.p.interests.includes(i)) : [] },
+  saved: new Set(Array.isArray(saved0.saved) ? saved0.saved.filter(x => typeof x === "string") : []),
+  kind: "all", mine: false, touched: false, ans: null, busy: false,
+};
+const persist = () => store.set({ lang: S.lang, p: S.p, saved: [...S.saved] });
+const t = k => X[S.lang][k] ?? T[S.lang][k] ?? k;
+const $ = s => document.querySelector(s);
+const hasProfile = () => !!(S.p.country || S.p.role || S.p.interests.length);
+const h = (tag, a = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [n, v] of Object.entries(a)) {
+    if (n === "class") e.className = v;
+    else if (n.startsWith("on")) e.addEventListener(n.slice(2), v);
+    else if (n.startsWith("aria-")) e.setAttribute(n, String(v));
+    else if (v === true) e.setAttribute(n, "");
+    else if (v !== false && v != null) e.setAttribute(n, v);
+  }
+  e.append(...kids.flat().filter(x => x != null && x !== false));
+  return e;
+};
+const fmt = iso => new Intl.DateTimeFormat(S.lang, { day:"numeric", month:"short", year:"numeric", timeZone:"UTC" }).format(new Date(iso.slice(0, 10) + "T00:00:00Z"));
+
+/* Matching rules, ported from lib/match.ts and lib/assistant.ts */
+const DAY = 864e5, norm = s => s.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+const statusOf = (o, now) => {
+  if (o.intake === "watch") return { s:"watch", d:null };
+  if (!o.deadline) return { s:"rolling", d:null };
+  const ms = new Date(o.deadline) - now;
+  if (ms < 0) return { s:"closed", d:null };
+  const d = Math.floor(ms / DAY);
+  return { s: d <= 14 ? "closing" : "open", d };
+};
+const match = (o, p) => {
+  const r = []; let sc = 0;
+  if (p.country && Array.isArray(o.countries)) { if (!o.countries.includes(p.country)) return null; r.push("country"); sc += 2; }
+  else if (o.countries === "all") { r.push("anyCountry"); sc += 1; }
+  else if (o.countries === null) r.push("checkCountry");
+  if (p.role) { if (!o.roles.includes(p.role)) return null; r.push("role"); sc += 2; }
+  const n = o.interests.filter(i => p.interests.includes(i)).length;
+  if (n) { r.push("interest"); sc += n * 3; }
+  return { o, sc, r };
+};
+const grp = { open:0, closing:0, rolling:1, watch:2, closed:3 };
+const urgency = now => (a, b) => grp[statusOf(a.o, now).s] - grp[statusOf(b.o, now).s] || new Date(a.o.deadline || 0) - new Date(b.o.deadline || 0);
+const rank = (p, now) => CATALOG.map(o => match(o, p)).filter(m => m && statusOf(m.o, now).s !== "closed")
+  .sort((a, b) => (a.o.intake === "watch") - (b.o.intake === "watch") || b.sc - a.sc || urgency(now)(a, b));
+const KW = [
+  [/curso|aprend|capacit|formacion|course|learn|train|skill|habilidad/, o => o.kind === "learning"],
+  [/fond|financ|capital|dinero|inversion|grant|fund|money|invest|credit/, o => o.kind === "funding" || o.kind === "competition"],
+  [/beca|fellow|scholar|estudi/, o => o.kind === "fellowship"],
+  [/concurso|competen|premio|compet|prize/, o => o.kind === "competition"],
+  [/startup|empresa|emprend|business|compan/, o => o.interests.includes("startup")],
+  [/investig|research|datos|data/, o => o.interests.includes("research")],
+];
+const retrieve = (q, now = new Date(), limit = 4) => {
+  const s = norm(q), want = KW.filter(([re]) => re.test(s)).map(k => k[1]), ranked = rank(S.p, now);
+  return (want.length ? ranked.filter(m => want.some(f => f(m.o))) : ranked).slice(0, limit).map(m => m.o);
+};
+
+/* Assistant: server if API_BASE is set, otherwise (or on any failure) local catalog search */
+async function ask(question) {
+  question = question.trim();
+  if (!question || S.busy) return;
+  S.busy = true; S.ans = null; paintAns(); $("#go").disabled = true;
+  let out = null;
+  if (CFG.API_BASE) {
+    try {
+      const r = await fetch(CFG.API_BASE.replace(/\/$/, "") + "/api/asistente", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question, lang: S.lang, profile: S.p }),
+      });
+      if (r.status === 429) out = { text: t("chat_limit"), ids: null, mode: null };
+      else if (r.ok) { const j = await r.json(); out = { text: j.answer, ids: j.ids, mode: j.mode }; }
+    } catch { /* server unreachable: fall through to local search */ }
+  }
+  if (!out) { const items = retrieve(question); out = { text: t(items.length ? "g_some" : "g_none"), ids: items.map(i => i.id), mode: "guided" }; }
+  S.ans = out; S.busy = false; S.kind = "all";
+  $("#go").disabled = !$("#q").value.trim();
+  paintAns(); syncTabs(); paintList();
+}
+function paintAns() {
+  const a = $("#ans"); a.replaceChildren();
+  if (S.busy) { a.append(h("div", { class:"dots", role:"status", "aria-label":t("chat_thinking") }, h("i"), h("i"), h("i"))); return; }
+  if (!S.ans) return;
+  a.append(h("p", {}, S.ans.text), S.ans.mode && h("p", { class:"note" }, t(S.ans.mode === "model" ? "chat_model" : "chat_guided")),
+    S.ans.ids && h("button", { type:"button", class:"lnk a", onclick:() => { S.ans = null; paintAns(); paintList(); } }, t("show_all")));
+}
+
+/* List */
+function saveBtn(o) {
+  const on = () => S.saved.has(o.id);
+  const b = h("button", { type:"button", class:"lnk", "aria-pressed":on() }, t(on() ? "saved" : "save"));
+  b.onclick = () => {
+    on() ? S.saved.delete(o.id) : S.saved.add(o.id); persist();
+    if (S.kind === "saved") return paintList();
+    b.textContent = t(on() ? "saved" : "save"); b.setAttribute("aria-pressed", String(on()));
+  };
+  return b;
+}
+function row(o, reasons, now) {
+  const { s, d } = statusOf(o, now);
+  const count = d === null ? (s === "closed" ? t("st_closed") : "") : d === 0 ? t("today") : `${d} ${t(d === 1 ? "day" : "days")}`;
+  const more = h("div", { class:"more", "data-open":false }, h("div", {}, h("div", { class:"in" },
+    h("p", {}, o.summary[S.lang]),
+    o.value && h("p", { class:"val" }, o.value[S.lang]),
+    h("p", {}, h("span", { class:"k" }, t("requirements") + ": "), o.requirements[S.lang]),
+    reasons && reasons.length ? h("p", { class:"k" }, reasons.map(r => t("r_" + r)).join(", ")) : null,
+    h("p", { class: o.source === "secondary" ? "k w" : "k" }, `${t(o.source === "official" ? "src_official" : "src_secondary")}. ${t("verified")} ${fmt(o.verified)}.`),
+    h("div", { class:"act" }, h("a", { class:"lnk a", href:o.url, target:"_blank", rel:"noopener noreferrer" }, t("source")), saveBtn(o)))));
+  const head = h("button", { type:"button", class:"head", "aria-expanded":false },
+    h("span", { class:"when" }, o.deadline ? fmt(o.deadline) : t(o.intake === "watch" ? "st_watch" : "st_rolling")),
+    h("span", { class:"main" }, h("b", {}, o.title), h("i", {}, o.org)),
+    h("span", { class:"st", title: s === "closing" ? t("st_closing") : null }, count));
+  head.onclick = () => { const v = head.getAttribute("aria-expanded") !== "true"; head.setAttribute("aria-expanded", String(v)); more.dataset.open = v; };
+  return h("li", { class:"row", "data-s":s }, head, more);
+}
+function paintList() {
+  const now = new Date(), byId = Object.fromEntries(CATALOG.map(o => [o.id, o]));
+  let items;
+  if (S.ans?.ids) items = S.ans.ids.map(id => byId[id]).filter(Boolean).map(o => ({ o }));
+  else if (S.mine && hasProfile()) items = rank(S.p, now);
+  else items = CATALOG.map(o => ({ o })).sort(urgency(now));
+  if (S.kind === "saved") items = items.filter(m => S.saved.has(m.o.id));
+  else if (S.kind !== "all") items = items.filter(m => m.o.kind === S.kind);
+  const list = $("#list"); list.replaceChildren();
+  if (!items.length) { list.append(h("li", { class:"empty" }, t("noResults"))); return; }
+  for (const m of items) list.append(row(m.o, hasProfile() ? (m.r || match(m.o, S.p)?.r) : null, now));
+}
+
+/* Controls */
+function buildTabs() {
+  const box = $("#tabs"); box.replaceChildren();
+  for (const k of KINDS) box.append(h("button", { type:"button", "data-k":k, onclick:() => { S.kind = k; syncTabs(); paintList(); } }, k === "all" ? t("all") : k === "saved" ? t("tab_saved") : t("k_" + k)));
+  syncTabs();
+}
+const syncTabs = () => document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === S.kind)));
+function profileChanged() { if (!S.touched) S.mine = hasProfile(); syncMe(); paintList(); persist(); }
+function buildMe() {
+  const m = $("#me"); m.replaceChildren();
+  const countries = Object.entries(COUNTRIES).sort((a, b) => a[1][S.lang].localeCompare(b[1][S.lang], S.lang));
+  const chip = (list, key, set) => h("button", { type:"button", class:"chip", "data-v":key, "aria-pressed":false, onclick:() => set(key) }, t(list + key));
+  m.append(
+    h("div", {}, h("label", { class:"t", for:"sel" }, t("p_country")),
+      h("select", { id:"sel", onchange:e => { S.p.country = e.target.value; profileChanged(); } }, h("option", { value:"" }, t("p_country_ph")), countries.map(([c, n]) => h("option", { value:c }, n[S.lang])))),
+    h("fieldset", { "data-g":"role" }, h("legend", {}, t("p_role")), h("div", { class:"chips" }, ROLES.map(r => chip("ro_", r, v => { S.p.role = S.p.role === v ? "" : v; profileChanged(); })))),
+    h("fieldset", { "data-g":"int" }, h("legend", {}, t("p_interests")), h("div", { class:"chips" }, INTERESTS.map(i => chip("in_", i, v => { const a = S.p.interests; S.p.interests = a.includes(v) ? a.filter(x => x !== v) : [...a, v]; profileChanged(); })))),
+    h("label", { class:"sw" }, h("input", { type:"checkbox", id:"mine", onchange:e => { S.mine = e.target.checked; S.touched = true; paintList(); } }), t("onlyMine")),
+    h("div", {}, h("button", { type:"button", class:"lnk", onclick:() => { S.p = EMPTY(); S.saved.clear(); S.mine = false; S.touched = false; persist(); buildMe(); paintList(); } }, t("p_delete"))));
+  syncMe();
+}
+function syncMe() {
+  $("#sel").value = S.p.country; $("#mine").checked = S.mine;
+  document.querySelectorAll("#me [data-g=role] .chip").forEach(b => b.setAttribute("aria-pressed", String(S.p.role === b.dataset.v)));
+  document.querySelectorAll("#me [data-g=int] .chip").forEach(b => b.setAttribute("aria-pressed", String(S.p.interests.includes(b.dataset.v))));
+}
+
+/* Shell */
+function paintShell() {
+  document.documentElement.lang = S.lang;
+  $("#brand").textContent = t("brandShort"); $("#h1").textContent = t("title");
+  $("#q").placeholder = t("ph"); $("#q").setAttribute("aria-label", t("ph")); $("#go").setAttribute("aria-label", t("chat_send"));
+  const sug = $("#sug"); sug.replaceChildren();
+  for (const k of ["chat_s1", "chat_s2", "chat_s3"]) sug.append(h("button", { type:"button", class:"lnk", onclick:() => { $("#q").value = t(k); ask(t(k)); } }, t(k)));
+  const pv = $("#priv"); pv.hidden = !CFG.API_BASE; pv.textContent = t("chat_privacy");
+  $("#mebtn").textContent = t("me"); $("#foot").textContent = t("footer_note");
+  document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.l === S.lang)));
+  buildTabs(); buildMe(); paintAns(); paintList();
+}
+document.documentElement.dataset.theme = CFG.THEME === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : (CFG.THEME === "dark" ? "dark" : "light");
+document.querySelectorAll(".lang button").forEach(b => b.onclick = () => { S.lang = b.dataset.l; S.ans = null; persist(); paintShell(); });
+$("#f").onsubmit = e => { e.preventDefault(); ask($("#q").value); };
+$("#q").oninput = () => { $("#go").disabled = !$("#q").value.trim() || S.busy; };
+$("#mebtn").onclick = () => { const m = $("#me"), open = m.hidden; m.hidden = !open; $("#mebtn").setAttribute("aria-expanded", String(open)); };
+S.mine = hasProfile();
+paintShell();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# Secondary check only: GitHub may delay or skip scheduled runs. Use a dedicated uptime monitor for alerts.
+name: uptime
+on:
+  schedule: [{ cron: "*/15 * * * *" }]
+  workflow_dispatch:
+jobs:
+  health:
+    if: vars.HEALTH_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl --fail --silent --show-error --retry 3 --max-time 20 "${{ vars.HEALTH_URL }}"
