@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import redis from "@/lib/redis";
+import { getRedis } from "@/lib/redis";
 
 const CATALOG_KEY = "corredor:catalog";
 const META_KEY = "corredor:catalog:meta";
@@ -35,9 +35,9 @@ export async function POST(req: NextRequest) {
   }
 
   const updatedAt = new Date().toISOString();
-  const client = typeof redis === "function" ? await redis() : redis;
-  if (client && !client.isOpen && typeof client.connect === "function") {
-    await client.connect();
+  const client = await getRedis();
+  if (!client) {
+    return NextResponse.json({ ok: false, error: "REDIS_URL is not configured" }, { status: 500 });
   }
   await client.set(CATALOG_KEY, JSON.stringify(items));
   await client.set(META_KEY, JSON.stringify({ updatedAt, source: "webhook", count: items.length }));

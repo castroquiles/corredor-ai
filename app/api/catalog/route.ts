@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import seedCatalog from "@/seed-catalog.json";
-import redis from "@/lib/redis";
+import { getRedis } from "@/lib/redis";
 
 const CATALOG_KEY = "corredor:catalog";
 export const dynamic = "force-dynamic";
@@ -9,11 +9,8 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   let payload: unknown = seedCatalog;
   try {
-    const client = typeof redis === "function" ? await redis() : redis;
-    if (client && !client.isOpen && typeof client.connect === "function") {
-      await client.connect();
-    }
-    const raw = client?.get ? await client.get(CATALOG_KEY) : null;
+    const client = await getRedis();
+    const raw = client ? await client.get(CATALOG_KEY) : null;
     if (raw) payload = JSON.parse(raw);
   } catch {
     // Fall back to bundled seed catalog.
