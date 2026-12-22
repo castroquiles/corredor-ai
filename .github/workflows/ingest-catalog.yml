@@ -20,28 +20,31 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [ -n "${FEED_URL}" ]; then
-            curl -fsSL --max-time 15 "${FEED_URL}" -o /tmp/feed.json
-            node -e '
-              const fs = require("fs");
-              const raw = JSON.parse(fs.readFileSync("/tmp/feed.json", "utf8"));
-              const list = Array.isArray(raw) ? raw : (raw.catalog || []);
-              const items = list.filter(x => x && x.id && x.title && x.url);
-              if (!items.length) {
-                console.log("No valid items in remote feed; skipping POST.");
-                process.exit(0);
-              }
-              fs.writeFileSync("/tmp/payload.json", JSON.stringify({ catalog: items }));
-            '
-            if [ -f /tmp/payload.json ]; then
-              curl -fsS -X POST "${WEBHOOK_URL}" \
-                -H "Content-Type: application/json" \
-                -H "x-webhook-secret: ${INGEST_WEBHOOK_SECRET}" \
-                --data-binary @/tmp/payload.json
+          case "${FEED_URL:-}" in
+            http://*|https://*)
+              curl -fsSL --max-time 15 "${FEED_URL}" -o /tmp/feed.json
+              node -e '
+                const fs = require("fs");
+                const raw = JSON.parse(fs.readFileSync("/tmp/feed.json", "utf8"));
+                const list = Array.isArray(raw) ? raw : (raw.catalog || []);
+                const items = list.filter(x => x && x.id && x.title && x.url);
+                if (!items.length) {
+                  console.log("No valid items in remote feed; skipping POST.");
+                  process.exit(0);
+                }
+                fs.writeFileSync("/tmp/payload.json", JSON.stringify({ catalog: items }));
+              '
+              if [ -f /tmp/payload.json ]; then
+                curl -fsS -X POST "${WEBHOOK_URL}" \
+                  -H "Content-Type: application/json" \
+                  -H "x-webhook-secret: ${INGEST_WEBHOOK_SECRET}" \
+                  --data-binary @/tmp/payload.json
+                echo ""
+              fi
+              ;;
+            *)
+              echo "CATALOG_FEED_URL unset or not an http(s) URL; verifying /api/catalog health only."
+              curl -fsS "https://corredor-ai.vercel.app/api/catalog" | head -c 300
               echo ""
-            fi
-          else
-            echo "CATALOG_FEED_URL not set; verifying /api/catalog health only."
-            curl -fsS "https://corredor-ai.vercel.app/api/catalog" | head -c 300
-            echo ""
-          fi
+              ;;
+          esac
