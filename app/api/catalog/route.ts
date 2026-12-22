@@ -1,13 +1,38 @@
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import seedCatalog from "@/seed-catalog.json";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+
+async function loadSeedCatalog(): Promise<unknown[]> {
+  const candidates = [
+    path.join(process.cwd(), "seed-catalog.json"),
+    path.join(process.cwd(), "src", "seed-catalog.json"),
+    path.join(process.cwd(), "data", "seed-catalog.json"),
+  ];
+  for (const filePath of candidates) {
+    try {
+      const raw = await readFile(filePath, "utf8");
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      continue;
+    }
+  }
+  return [];
+}
+
 import { getRedis } from "@/lib/redis";
 
 const CATALOG_KEY = "corredor:catalog";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  let payload: unknown = seedCatalog;
+  let payload: unknown = [];
+  try {
+    payload = await loadSeedCatalog();
+  } catch {
+    payload = [];
+  }
   try {
     const client = await getRedis();
     const raw = client ? await client.get(CATALOG_KEY) : null;
