@@ -1,0 +1,47 @@
+name: Corredor AI Catalog Ingest
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Push catalog batch to Vercel webhook
+        env:
+          WEBHOOK_URL: https://corredor-ai.vercel.app/api/webhook/ingest
+          INGEST_WEBHOOK_SECRET: ${{ secrets.INGEST_WEBHOOK_SECRET }}
+          FEED_URL: ${{ vars.CATALOG_FEED_URL }}
+        run: |
+          set -euo pipefail
+
+          if [ -n "${FEED_URL}" ]; then
+            curl -fsSL --max-time 15 "${FEED_URL}" -o /tmp/feed.json
+            node -e '
+              const fs = require("fs");
+              const raw = JSON.parse(fs.readFileSync("/tmp/feed.json", "utf8"));
+              const list = Array.isArray(raw) ? raw : (raw.catalog || []);
+              const items = list.filter(x => x && x.id && x.title && x.url);
+              if (!items.length) {
+                console.log("No valid items in remote feed; skipping POST.");
+                process.exit(0);
+              }
+              fs.writeFileSync("/tmp/payload.json", JSON.stringify({ catalog: items }));
+            '
+            if [ -f /tmp/payload.json ]; then
+              curl -fsS -X POST "${WEBHOOK_URL}" \
+                -H "Content-Type: application/json" \
+                -H "x-webhook-secret: ${INGEST_WEBHOOK_SECRET}" \
+                --data-binary @/tmp/payload.json
+              echo ""
+            fi
+          else
+            echo "CATALOG_FEED_URL not set; verifying /api/catalog health only."
+            curl -fsS "https://corredor-ai.vercel.app/api/catalog" | head -c 300
+            echo ""
+          fi
